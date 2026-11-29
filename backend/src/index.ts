@@ -1,4 +1,4 @@
-import { resolveMusicLink, resolveSoundCloudPlayback, type ResolvedImport } from "./providers";
+import { resolveMusicLink, resolveSoundCloudPlayback, searchProviderTracks, type ResolvedImport } from "./providers";
 
 interface Env {
   SPOTIFY_CLIENT_ID?: string; SPOTIFY_CLIENT_SECRET?: string;
@@ -519,7 +519,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const artists = type==="all"||type==="artists" ? await env.DB.prepare("SELECT id,name,bio,CASE WHEN image_key IS NULL THEN '' ELSE '/v1/media/' || image_key END AS artwork FROM artists WHERE name LIKE ? ORDER BY name COLLATE NOCASE LIMIT 20").bind(like).all() : {results:[]};
     const albums = type==="all"||type==="albums" ? await env.DB.prepare("SELECT al.id,al.title,a.name AS artist,a.id AS artistId,CASE WHEN al.artwork_key IS NULL THEN '' ELSE '/v1/media/' || al.artwork_key END AS artwork FROM albums al JOIN artists a ON a.id=al.artist_id WHERE al.title LIKE ? OR a.name LIKE ? ORDER BY al.title LIMIT 20").bind(like,like).all() : {results:[]};
     const playlists = type==="all"||type==="playlists" ? await env.DB.prepare("SELECT p.id,p.name,p.description,u.username AS owner,CASE WHEN p.cover_key IS NULL THEN '' ELSE '/v1/media/' || p.cover_key END AS cover FROM playlists p JOIN users u ON u.id=p.user_id WHERE p.name LIKE ? ORDER BY p.updated_at DESC LIMIT 20").bind(like).all() : {results:[]};
-    return json({ tracks:tracks.results.map(publicTrack), artists:artists.results, albums:albums.results, playlists:playlists.results });
+    const providerTracks = type==="all"||type==="tracks" ? await searchProviderTracks(q,env) : [];
+    return json({ tracks:[...tracks.results.map(publicTrack),...providerTracks], artists:artists.results, albums:albums.results, playlists:playlists.results });
   }
 
   const artistMatch = path.match(/^\/v1\/artists\/([a-f0-9-]+)$/i);
