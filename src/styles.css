@@ -3602,3 +3602,181 @@ input:focus-visible,select:focus-visible{outline:1px solid rgba(255,255,255,.32)
   background: transparent !important;
   outline: none !important;
 }
+
+
+/* LYNE Mobile 2.0 — Windows-inspired visual refinement */
+:root{
+  --mobile-glass:rgba(22,23,27,.76);
+  --mobile-glass-strong:rgba(17,18,21,.9);
+  --mobile-outline:rgba(255,255,255,.105);
+}
+.app-shell{
+  background:
+    radial-gradient(ellipse at 48% -18%,rgba(var(--lime-rgb),.105),transparent 52%),
+    #08090b;
+}
+.app-shell:before{
+  inset:36px -22% 66px;
+  background-image:linear-gradient(180deg,rgba(7,8,10,.33),rgba(7,8,10,.58)),var(--current-artwork);
+  background-size:cover;
+  background-position:center 25%;
+  opacity:.28;
+  filter:blur(68px) saturate(1.48) brightness(.96);
+  transform:scale(1.13);
+  transition:opacity .6s ease,filter .6s ease;
+  animation:lyne-mobile-ambient 22s ease-in-out infinite alternate;
+}
+.app-shell.has-song-ambience:before{opacity:.42;filter:blur(64px) saturate(1.58) brightness(1.02)}
+@keyframes lyne-mobile-ambient{
+  from{background-position:48% 22%;transform:scale(1.1)}
+  to{background-position:54% 34%;transform:scale(1.17)}
+}
+.topbar{
+  background:rgba(8,9,11,.57);
+  border-bottom:1px solid rgba(255,255,255,.065);
+  backdrop-filter:blur(30px) saturate(155%);
+  -webkit-backdrop-filter:blur(30px) saturate(155%);
+}
+.topbar .brand img{filter:drop-shadow(0 2px 12px rgba(0,0,0,.24))}
+.page{
+  background:linear-gradient(180deg,rgba(8,9,11,.06),rgba(8,9,11,.12) 38%,rgba(8,9,11,.2));
+  scrollbar-width:none;
+}
+.windows-section-heading h2,.section-heading h2{letter-spacing:-.45px}
+.section-heading{align-items:center}
+.track-row{
+  border-bottom-color:rgba(255,255,255,.065);
+  transition:background .16s ease,transform .16s ease;
+}
+.track-row:active{background:rgba(255,255,255,.045);transform:scale(.993)}
+.cover,.home-track-art .cover,.library-art,.library-item-art{
+  box-shadow:0 9px 24px rgba(0,0,0,.2);
+}
+.home-track-card b,.mix-tile b{letter-spacing:-.15px}
+.home-card-rail{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.app-dock.windows-sidebar{
+  border:1px solid rgba(255,255,255,.105);
+  background:rgba(30,31,36,.78);
+  box-shadow:0 14px 38px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(30px) saturate(165%);
+  -webkit-backdrop-filter:blur(30px) saturate(165%);
+}
+.app-dock.windows-sidebar button.active{
+  color:var(--lime);
+  background:rgba(var(--lime-rgb),.13);
+}
+.mini-player{
+  background:rgba(25,26,30,.76);
+  border-color:rgba(255,255,255,.13);
+  box-shadow:0 12px 36px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.055);
+  backdrop-filter:blur(32px) saturate(160%);
+  -webkit-backdrop-filter:blur(32px) saturate(160%);
+}
+.mini-player .play-mini{filter:drop-shadow(0 0 10px rgba(var(--lime-rgb),.2))}
+.bottom-nav,.modal,.modal-backdrop,.settings-tabs{
+  backdrop-filter:blur(28px) saturate(150%);
+  -webkit-backdrop-filter:blur(28px) saturate(150%);
+}
+.player-overlay{
+  background:linear-gradient(180deg,rgba(8,9,11,.5),rgba(8,9,11,.8));
+  isolation:isolate;
+}
+.player-art-backdrop{opacity:.56;filter:blur(74px) saturate(1.55)}
+.player-overlay.ambient-soft .player-art-backdrop{opacity:.4}
+.player-overlay.ambient-glow .player-art-backdrop{opacity:.68}
+.player-cover{
+  box-shadow:0 25px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.055);
+}
+.searchbox,.library-search{
+  background:rgba(27,28,33,.76);
+  border-color:rgba(255,255,255,.1);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+}
+.filter-pills button,.period-pills button,.library-tab-row button{
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.filter-pills button.selected,.period-pills button.selected{
+  box-shadow:inset 0 0 0 1px rgba(var(--lime-rgb),.08),0 5px 18px rgba(var(--lime-rgb),.06);
+}
+.library-item-card,.catalog-card{
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.library-item-card:active,.catalog-card:active{transform:scale(.975)}
+.catalog-detail-art{
+  background:
+    radial-gradient(circle at 28% 20%,rgba(var(--lime-rgb),.5),transparent 38%),
+    linear-gradient(145deg,#303b28,#171b17 58%,#111214);
+  color:#eaf8d5;
+  box-shadow:0 15px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.catalog-category-heading,.catalog-results-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:19px 1px 9px;
+}
+.catalog-category-heading span,.catalog-results-heading span{
+  color:#f2f3f4;
+  font-size:12px;
+  font-weight:650;
+  letter-spacing:-.15px;
+}
+.catalog-category-heading small,.catalog-results-heading small{
+  color:var(--muted);
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+}
+.catalog-category-pills{
+  display:flex;
+  gap:7px;
+  overflow-x:auto;
+  padding:2px 1px 8px;
+  margin:0 -1px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.catalog-category-pills::-webkit-scrollbar{display:none}
+.catalog-category-pills button{
+  flex:none;
+  min-height:34px;
+  padding:0 13px;
+  border:1px solid rgba(255,255,255,.095);
+  border-radius:18px;
+  background:rgba(28,29,33,.74);
+  color:rgba(238,240,244,.68);
+  font-size:10px;
+  font-weight:600;
+  white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
+}
+.catalog-category-pills button.selected{
+  border-color:rgba(var(--lime-rgb),.38);
+  background:rgba(var(--lime-rgb),.14);
+  color:var(--lime);
+  box-shadow:0 5px 18px rgba(var(--lime-rgb),.07);
+}
+.catalog-category-pills button:active{transform:scale(.96)}
+.catalog-results-heading{margin-top:16px;margin-bottom:7px}
+.catalog-detail-page .liked-detail-hero{margin-bottom:10px}
+.catalog-detail-page .liked-detail-copy h1{letter-spacing:-1.1px}
+@media(prefers-reduced-motion:reduce){
+  .app-shell:before{animation:none;transition:none}
+  .track-row,.library-item-card,.catalog-card,.catalog-category-pills button{transition:none}
+}
+
+
+/* Automatic music discovery categories */
+.browse-music-categories{margin:12px 0 16px;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(17,17,20,.48);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.browse-categories-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 10px}
+.browse-categories-title span{font-size:11px;font-weight:700;letter-spacing:.1px;color:var(--muted)}
+.browse-categories-title small{font-size:9px;color:var(--dim);white-space:nowrap}
+.browse-category-chips{display:flex;gap:7px;overflow-x:auto;padding:1px 0 2px;scrollbar-width:none}
+.browse-category-chips::-webkit-scrollbar{display:none}
+.browse-category-chips button{flex:none;min-height:31px;padding:0 12px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.045);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+.browse-category-chips button:active,.browse-category-chips button:focus-visible{background:var(--lime-soft);border-color:rgba(var(--lime-rgb),.35);color:var(--lime)}
+:root[data-theme=light] .browse-music-categories{background:rgba(255,255,255,.72)}
+:root[data-theme=light] .browse-category-chips button{background:rgba(0,0,0,.025);color:#4b4b52}
+:root[data-theme=light] .browse-category-chips button:active,:root[data-theme=light] .browse-category-chips button:focus-visible{background:var(--lime-soft);color:#333}
+@media(prefers-reduced-motion:reduce){.browse-category-chips button{transition:none}}
