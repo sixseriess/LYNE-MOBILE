@@ -846,14 +846,13 @@ export default function App() {
       await lyneApi.health();
       setApiStatus("online");
       setApiMessage("");
-      await loadHome();
     }catch(error){
       setApiStatus("offline");
       setApiMessage(error instanceof Error?error.message:"The LYNE API is still unavailable.");
     }finally{
       setApiRetrying(false);
     }
-  },[apiRetrying,loadHome]);
+  },[apiRetrying]);
   useEffect(()=>{if(apiStatus==="online")void loadHome();},[apiStatus,loadHome]);
   useEffect(()=>{
     const audio=audioRef.current;
