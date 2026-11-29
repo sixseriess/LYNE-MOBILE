@@ -1,4 +1,5 @@
 import { resolveMusicLink, resolveSoundCloudPlayback, searchProviderTracks, type ResolvedImport } from "./providers";
+import { handleSocialRoutes } from "./social";
 
 interface Env {
   SPOTIFY_CLIENT_ID?: string; SPOTIFY_CLIENT_SECRET?: string;
@@ -264,6 +265,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(request, env) });
+  const socialResponse = await handleSocialRoutes(request, env, path, url);
+  if (socialResponse) return socialResponse;
   if (path === "/v1/health" && request.method === "GET") {
     let database = "unavailable";
     let schema = "unknown";
