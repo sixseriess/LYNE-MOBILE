@@ -27,6 +27,7 @@ declare global { interface Window { Hls?:HlsPlaybackConstructor } }
 type Tab = "Home" | "Search" | "Library" | "Stats" | "Profile";
 type Period = "day" | "week" | "month" | "year";
 type EqualizerCategory = "enhance" | "genre" | "accent" | "custom";
+const DISCOVERY_CATEGORIES = ["Pop", "Rock", "Hip-Hop", "Electronic", "Jazz", "Classical", "Acoustic", "R&B", "Lo-Fi"] as const;
 type EqCustomPreset = { id: string; name: string; gains: number[] };
 type EqPreset = { id: string; category: Exclude<EqualizerCategory, "custom">; gains: number[] };
 const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
@@ -292,7 +293,10 @@ function Cover({ track, className = "" }: { track?: Track; className?: string })
   return <div className={`cover ${className}`} style={artwork(track || {} as Track) ? { backgroundImage: `url("${artwork(track!)}")` } : undefined}>{!artwork(track || {} as Track) && <Music2 size={22}/>}</div>;
 }
 function Row({ track, active, liked, onPlay, onLike, onMore }: { track: Track; active: boolean; liked: boolean; onPlay:()=>void; onLike:()=>void; onMore:()=>void }) {
-  return <div className={`track-row ${active?"is-active":""}`}><button className="track-main" onClick={onPlay}><Cover track={track}/><span className="track-copy"><b>{track.title}</b><small>{track.artist}{track.explicit?" · E":""}</small></span></button><button className={`plain-icon ${liked?"liked":""}`} aria-label="Like song" onClick={onLike}><Heart size={18} fill={liked?"currentColor":"none"}/></button><button className="plain-icon" aria-label={`More options for ${track.title}`} onClick={onMore}><MoreHorizontal size={19}/></button></div>;
+  const sourceLabel = track.source && track.source !== "catalog" && track.source !== "local"
+    ? ({spotify:"Spotify",apple_music:"Apple Music",soundcloud:"SoundCloud",youtube:"YouTube"} as Record<string,string>)[track.source] || ""
+    : track.source === "local" ? "Local file" : "";
+  return <div className={`track-row ${active?"is-active":""}`}><button className="track-main" onClick={onPlay}><Cover track={track}/><span className="track-copy"><b>{track.title}</b><small>{track.artist}{track.explicit?" · E":""}{sourceLabel?" · "+sourceLabel:""}</small></span></button><button className={`plain-icon ${liked?"liked":""}`} aria-label="Like song" onClick={onLike}><Heart size={18} fill={liked?"currentColor":"none"}/></button><button className="plain-icon" aria-label={`More options for ${track.title}`} onClick={onMore}><MoreHorizontal size={19}/></button></div>;
 }
 
 function MixArtwork({artworkUrl,number}:{artworkUrl?:string;number:number}){
@@ -328,6 +332,8 @@ export default function App() {
   const [playbackRate,setPlaybackRate]=useState(()=>{const saved=localStorage.getItem("lyne.mobile.playbackRate");const value=saved===null?1:Number(saved);return Number.isFinite(value)&&value>=0.5&&value<=2?value:1;});
   const [query,setQuery]=useState("");
   const [filter,setFilter]=useState<SearchKind>("all");
+  const searchTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const searchRequestIdRef=useRef(0);
   const [results,setResults]=useState<Track[]>([]);
   const [playlistResults,setPlaylistResults]=useState<SearchPlaylist[]>([]);
   const [publicPlaylistDetail,setPublicPlaylistDetail]=useState<{playlist:SearchPlaylist&{trackIds:string[]};tracks:Track[]}|null>(null);
@@ -615,6 +621,7 @@ export default function App() {
   const listeningReportedRef=useRef<string|null>(null);
 
   useEffect(()=>{ localStorage.setItem(STORE,JSON.stringify(state)); },[state]);
+  useEffect(()=>()=>{if(searchTimerRef.current)clearTimeout(searchTimerRef.current);},[]);
   useEffect(()=>{
     let active=true;
     void lyneApi.providerStatus().then(result=>{
@@ -936,7 +943,7 @@ export default function App() {
       return;
     }
     if(!selected.audioUrl){
-      const message="No playable audio is attached to this import yet. Add a licensed audio file to Local Files or the LYNE catalogue.";
+      const message=selected.source==="youtube"?"YouTube search provides music metadata only. Open the source on YouTube, or use a licensed audio file from Local Files or the LYNE catalogue.":"No playable audio is attached to this track yet. Add a licensed audio file to Local Files or the LYNE catalogue.";
       audioRef.current?.pause();
       setCurrent(selected);setQueue(selectedList.length?selectedList:[selected]);
       setPosition(0);setDuration(selected.durationMs||0);
@@ -1170,7 +1177,26 @@ export default function App() {
   const likedTracks=useMemo(()=>state.likes.map(id=>allTracks.find(t=>t.id===id)).filter(Boolean) as Track[],[state.likes,allTracks]);
   const syncedLyrics=useMemo(()=>parseSyncedLyrics(current?.lyrics||""),[current?.lyrics]);
   const activeLyricIndex=syncedLyrics.reduce((active,line,index)=>line.timeMs+state.preferences.lyricsOffsetMs<=position?index:active,-1);
-  const search=async(value:string,kind:SearchKind)=>{setQuery(value);setFilter(kind);setSearchError("");if(value.trim().length<2){setResults([]);setArtistResults([]);setAlbumResults([]);setPlaylistResults([]);return;}setLoadingSearch(true);try{const data=await lyneApi.search(value,kind);setResults(data.tracks||[]);setArtistResults(data.artists||[]);setAlbumResults(data.albums||[]);setPlaylistResults(data.playlists||[]);}catch(error){setResults([]);setArtistResults([]);setAlbumResults([]);setPlaylistResults([]);setSearchError(error instanceof Error?error.message:"Search is unavailable right now.");}finally{setLoadingSearch(false);}};
+  const search=(value:string,kind:SearchKind)=>{
+    setQuery(value);setFilter(kind);setSearchError("");
+    if(searchTimerRef.current)clearTimeout(searchTimerRef.current);
+    const requestId=++searchRequestIdRef.current;
+    if(value.trim().length<2){setLoadingSearch(false);setResults([]);setArtistResults([]);setAlbumResults([]);setPlaylistResults([]);return;}
+    setLoadingSearch(true);
+    searchTimerRef.current=setTimeout(async()=>{
+      try{
+        const data=await lyneApi.search(value,kind);
+        if(requestId!==searchRequestIdRef.current)return;
+        setResults(data.tracks||[]);setArtistResults(data.artists||[]);setAlbumResults(data.albums||[]);setPlaylistResults(data.playlists||[]);
+      }catch(error){
+        if(requestId!==searchRequestIdRef.current)return;
+        setResults([]);setArtistResults([]);setAlbumResults([]);setPlaylistResults([]);
+        setSearchError(error instanceof Error?error.message:"Search is unavailable right now.");
+      }finally{
+        if(requestId===searchRequestIdRef.current)setLoadingSearch(false);
+      }
+    },280);
+  };
   const openArtist=async(id:string)=>{
     setDetailBusy(true);setDetailError("");detailRetryRef.current=()=>{void openArtist(id);};setArtistDetail(null);setModal("artistDetail");
     try{const detail=await lyneApi.artist(id);setArtistDetail(detail);}
@@ -1755,7 +1781,7 @@ export default function App() {
         {!homeLoading&&!homeError&&apiStatus==="online"&&homeMixes.length===0&&popularAlbums.length===0&&listeningNowTracks.length===0&&state.history.length===0&&localTracks.length===0&&<Empty title="Your LYNE home is quiet" text="Search the catalogue or add your own audio to start building your library."/>}
         {apiStatus==="offline"&&networkOnline&&<div className="api-note"><span>LYNE API isn't connected</span><small>{apiMessage||"Configure the first-party API to load catalogue content and sync your account."}</small></div>}
       </>}
-      {tab==="Search"&&<><label className="searchbox"><Search/><input aria-label="Search tracks, artists, albums and playlists" value={query} onChange={e=>void search(e.target.value,filter)} placeholder="What do you want to listen to?"/></label><div className="filter-pills">{(["all","tracks","artists","albums","playlists"] as SearchKind[]).map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>void search(query,x)}>{x[0].toUpperCase()+x.slice(1)}</button>)}</div>{loadingSearch?<div className="loading"><LoaderCircle className="spin"/> Searching LYNE...</div>:<>{(filter==="all"||filter==="artists")&&artistResults.length>0&&<><div className="section-heading"><h2>Artists</h2></div><div className="catalog-grid">{artistResults.map(a=><button className="catalog-card" key={a.id} onClick={()=>void openArtist(a.id)}><div className="artist-avatar"><UserRound/></div><b>{a.name}</b><small>Artist</small></button>)}</div></>}{(filter==="all"||filter==="albums")&&albumResults.length>0&&<><div className="section-heading"><h2>Albums</h2></div><div className="catalog-grid">{albumResults.map(a=><button className="catalog-card" key={a.id} onClick={()=>void openAlbum(a.id)}><div className="cover" style={a.artwork?{backgroundImage:`url("${a.artwork}")`}:undefined}>{!a.artwork&&<Disc3/>}</div><b>{a.title}</b><small>{a.artist}</small></button>)}</div></>}{(filter==="all"||filter==="playlists")&&playlistResults.length>0&&<><div className="section-heading"><h2>Playlists</h2></div><div className="catalog-grid">{playlistResults.map(playlist=><button className="catalog-card" key={playlist.id} onClick={()=>void openPublicPlaylist(playlist.id)}><div className="cover" style={playlist.cover?{backgroundImage:`url("${playlist.cover}")`}:undefined}>{!playlist.cover&&<ListMusic/>}</div><b>{playlist.name}</b><small>by {playlist.owner}</small></button>)}</div></>}{searchError&&<div className="api-note"><span>Search unavailable</span><small>{searchError}</small></div>}{results.length===0&&artistResults.length===0&&albumResults.length===0&&playlistResults.length===0&&query.trim().length>=2&&!loadingSearch&&!searchError&&<Empty title="No matches found" text="Try a different track, artist, album or playlist name."/>}{renderRows(results)}</>}</>}
+      {tab==="Search"&&<><label className="searchbox"><Search/><input aria-label="Search tracks, artists, albums and playlists" value={query} onChange={e=>void search(e.target.value,filter)} placeholder="What do you want to listen to?"/></label><div className="filter-pills">{(["all","tracks","artists","albums","playlists"] as SearchKind[]).map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>search(query,x)}>{x[0].toUpperCase()+x.slice(1)}</button>)}</div><div className="browse-music-categories"><div className="browse-categories-title"><span>Browse by genre</span><small>Explore music automatically</small></div><div className="browse-category-chips">{DISCOVERY_CATEGORIES.map(category=><button type="button" key={category} onClick={()=>search(category,"tracks")}>{category}</button>)}</div></div>{loadingSearch?<div className="loading"><LoaderCircle className="spin"/> Searching LYNE and connected catalogues...</div>:<>{(filter==="all"||filter==="artists")&&artistResults.length>0&&<><div className="section-heading"><h2>Artists</h2></div><div className="catalog-grid">{artistResults.map(a=><button className="catalog-card" key={a.id} onClick={()=>void openArtist(a.id)}><div className="artist-avatar"><UserRound/></div><b>{a.name}</b><small>Artist</small></button>)}</div></>}{(filter==="all"||filter==="albums")&&albumResults.length>0&&<><div className="section-heading"><h2>Albums</h2></div><div className="catalog-grid">{albumResults.map(a=><button className="catalog-card" key={a.id} onClick={()=>void openAlbum(a.id)}><div className="cover" style={a.artwork?{backgroundImage:`url("${a.artwork}")`}:undefined}>{!a.artwork&&<Disc3/>}</div><b>{a.title}</b><small>{a.artist}</small></button>)}</div></>}{(filter==="all"||filter==="playlists")&&playlistResults.length>0&&<><div className="section-heading"><h2>Playlists</h2></div><div className="catalog-grid">{playlistResults.map(playlist=><button className="catalog-card" key={playlist.id} onClick={()=>void openPublicPlaylist(playlist.id)}><div className="cover" style={playlist.cover?{backgroundImage:`url("${playlist.cover}")`}:undefined}>{!playlist.cover&&<ListMusic/>}</div><b>{playlist.name}</b><small>by {playlist.owner}</small></button>)}</div></>}{searchError&&<div className="api-note"><span>Search unavailable</span><small>{searchError}</small></div>}{results.length===0&&artistResults.length===0&&albumResults.length===0&&playlistResults.length===0&&query.trim().length>=2&&!loadingSearch&&!searchError&&<Empty title="No matches found" text="Try a different track, artist, album or playlist name."/>}{renderRows(results)}</>}</>}
       {tab==="Library"&&<>
         {libraryDetail==="liked"?<div className="liked-detail-page">
           <button type="button" className="library-back" onClick={()=>{setLibraryDetail(null);setLikedSearch("");}}><ArrowLeft size={17}/> Your Library</button>
