@@ -363,6 +363,170 @@ async function appleImport(url: URL, env: ProviderEnv): Promise<ResolvedImport> 
   const tracks:ImportedTrack[]=rawTracks.slice(0,100).map((t:any)=>({providerId:t.id,title:clean(t.attributes?.name),artist:clean(t.attributes?.artistName),externalUrl:t.attributes?.url||url.toString(),artwork:t.attributes?.artwork?.url?.replace("{w}","600").replace("{h}","600"),durationMs:Number(t.attributes?.durationInMillis)||undefined,embedUrl:appleEmbedUrl(t.attributes?.url)}));
   return {provider:"apple_music",kind,providerId:id,title:clean(attrs.name)||"Apple Music item",subtitle:clean(attrs.artistName)||clean(attrs.curatorName)||"Apple Music",externalUrl:attrs.url||url.toString(),artwork:attrs.artwork?.url?.replace("{w}","600").replace("{h}","600"),embedUrl:appleEmbedUrl(attrs.url),tracks};
 }
+
+export type ProviderSearchTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  source: "spotify" | "soundcloud" | "youtube" | "apple_music";
+  providerId: string;
+  externalUrl: string;
+  artwork?: string;
+  durationMs?: number;
+  audioUrl?: string;
+  audioMime?: string;
+  uploader?: string;
+  explicit?: boolean;
+};
+
+function providerArtwork(value: unknown): string | undefined {
+  const url = firstImage(value);
+  if (!url) return undefined;
+  return url.replace("-large.", "-t500x500.").replace("100x100bb", "600x600bb");
+}
+
+/**
+ * Search the provider catalogues using their public/official APIs.
+ * YouTube is metadata-only; SoundCloud results are restricted to tracks the
+ * API marks playable, and are routed through LYNE's existing stream resolver.
+ */
+export async function searchProviderTracks(query: string, env: ProviderEnv): Promise<ProviderSearchTrack[]> {
+  const term = clean(query, 120);
+  if (term.length < 2) return [];
+
+  const searches: Promise<ProviderSearchTrack[]>[] = [];
+
+  if (env.SOUNDCLOUD_CLIENT_ID && env.SOUNDCLOUD_CLIENT_SECRET) {
+    searches.push((async () => {
+      const params = new URLSearchParams({ q: term, limit: "12", access: "playable" });
+      const data = await soundCloudApiJson("/tracks?" + params.toString(), env);
+      const collection = Array.isArray(data) ? data : Array.isArray(data?.collection) ? data.collection : [];
+      return collection.flatMap((track: any) => {
+        const providerId = String(track?.id || "");
+        const title = clean(track?.title);
+        if (!/^\\d+$/.test(providerId) || !title || track?.access === "preview" || track?.access === "blocked" || track?.streamable === false) return [];
+        const permalink = typeof track?.permalink_url === "string" && track.permalink_url.startsWith("https://")
+          ? track.permalink_url : "";
+        if (!permalink) return [];
+        const artist = clean(track?.metadata_artist || track?.user?.username || track?.publisher_metadata?.artist) || "SoundCloud";
+        return [{
+          id: "soundcloud:" + providerId,
+          title,
+          artist,
+          source: "soundcloud" as const,
+          providerId,
+          externalUrl: permalink,
+          artwork: providerArtwork(track?.artwork_url),
+          durationMs: Number(track?.duration) || undefined,
+          audioUrl: "/v1/providers/soundcloud/stream/" + providerId,
+          audioMime: "application/vnd.apple.mpegurl",
+          uploader: clean(track?.user?.username || track?.user?.permalink) || artist
+        }];
+      }).slice(0, 12);
+    })().catch((error) => {
+      console.warn("SoundCloud catalogue search failed", error);
+      return [];
+    }));
+  }
+
+  if (env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET) {
+    searches.push((async () => {
+      const token = await spotifyToken(env);
+      const params = new URLSearchParams({ q: term, type: "track", limit: "12", market: "CA" });
+      const data = await providerJson("https://api.spotify.com/v1/search?" + params.toString(), {
+        headers: { Authorization: "Bearer " + token }
+      });
+      return (data?.tracks?.items || []).flatMap((track: any) => {
+        const providerId = clean(track?.id, 80);
+        const title = clean(track?.name);
+        if (!providerId || !title) return [];
+        const artist = clean((track?.artists || []).map((item: any) => item?.name).filter(Boolean).join(", ")) || "Spotify";
+        return [{
+          id: "spotify:" + providerId,
+          title,
+          artist,
+          source: "spotify" as const,
+          providerId,
+          externalUrl: "https://open.spotify.com/track/" + providerId,
+          artwork: providerArtwork(track?.album?.images),
+          durationMs: Number(track?.duration_ms) || undefined,
+          explicit: Boolean(track?.explicit)
+        }];
+      }).slice(0, 12);
+    })().catch((error) => {
+      console.warn("Spotify catalogue search failed", error);
+      return [];
+    }));
+  }
+
+  // Apple’s public iTunes Search endpoint provides metadata without exposing audio.
+  searches.push((async () => {
+    const params = new URLSearchParams({ term, entity: "song", limit: "10", country: "CA" });
+    const data = await providerJson("https://itunes.apple.com/search?" + params.toString());
+    return (data?.results || []).flatMap((track: any) => {
+      const providerId = String(track?.trackId || "");
+      const title = clean(track?.trackName);
+      if (!providerId || !title || !track?.trackViewUrl) return [];
+      return [{
+        id: "apple_music:" + providerId,
+        title,
+        artist: clean(track?.artistName) || "Apple Music",
+        source: "apple_music" as const,
+        providerId,
+        externalUrl: String(track.trackViewUrl),
+        artwork: providerArtwork(track?.artworkUrl100),
+        durationMs: Number(track?.trackTimeMillis) || undefined,
+        explicit: String(track?.trackExplicitness || "").toLowerCase() === "explicit"
+      }];
+    }).slice(0, 10);
+  })().catch((error) => {
+    console.warn("Apple Music catalogue search failed", error);
+    return [];
+  }));
+
+  if (env.YOUTUBE_API_KEY) {
+    searches.push((async () => {
+      const params = new URLSearchParams({
+        part: "snippet",
+        type: "video",
+        videoCategoryId: "10",
+        maxResults: "10",
+        q: term,
+        key: env.YOUTUBE_API_KEY!
+      });
+      const data = await providerJson("https://www.googleapis.com/youtube/v3/search?" + params.toString());
+      return (data?.items || []).flatMap((item: any) => {
+        const providerId = clean(item?.id?.videoId, 32);
+        const title = clean(item?.snippet?.title);
+        if (!providerId || !title) return [];
+        const thumbnails = item?.snippet?.thumbnails || {};
+        const artwork = firstImage(thumbnails.maxres || thumbnails.high || thumbnails.medium || thumbnails.default);
+        return [{
+          id: "youtube:" + providerId,
+          title,
+          artist: clean(item?.snippet?.channelTitle) || "YouTube",
+          source: "youtube" as const,
+          providerId,
+          externalUrl: "https://www.youtube.com/watch?v=" + providerId,
+          artwork
+        }];
+      }).slice(0, 10);
+    })().catch((error) => {
+      console.warn("YouTube catalogue search failed", error);
+      return [];
+    }));
+  }
+
+  const groups = await Promise.all(searches);
+  const seen = new Set<string>();
+  return groups.flat().filter((track) => {
+    const key = track.source + ":" + track.providerId;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 44);
+}
+
 export async function resolveMusicLink(raw: string, env: ProviderEnv): Promise<ResolvedImport> {
   let url:URL;
   try{url=new URL(raw.trim());}catch{throw new Error("Paste a valid music link.");}
