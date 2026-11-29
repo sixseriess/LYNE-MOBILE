@@ -38,6 +38,17 @@ async function friendPair(env: SocialEnv, a: string, b: string) {
 }
 async function handle(request: Request, env: SocialEnv, path: string, url: URL): Promise<Response | null> {
   if (!path.startsWith("/v1/social/") && path !== "/v1/me/wave-preferences") return null;
+
+  // Public profile pins are intentionally readable without a social login.
+  const publicPins = path.match(/^\/v1\/social\/profiles\/([a-zA-Z0-9_]{3,24})\/pins$/);
+  if (publicPins && request.method === "GET") {
+    const profile = await env.DB.prepare("SELECT id,username FROM users WHERE username_norm=?").bind(publicPins[1].normalize("NFKC").toLowerCase()).first<{id:string;username:string}>();
+    if (!profile) return fail("Profile not found.",404);
+    const pins = await env.DB.prepare("SELECT p.target_type AS targetType,p.target_id AS targetId,p.position,u.username AS pinnedUsername,u.avatar_key AS pinnedAvatarKey FROM profile_pins p LEFT JOIN users u ON p.target_type='user' AND u.id=p.target_id WHERE p.owner_id=? ORDER BY p.position")
+      .bind(profile.id).all<any>();
+    return json({ username:profile.username,pins:pins.results.map(p=>({...p,pinnedAvatar:p.pinnedAvatarKey?"/v1/media/"+p.pinnedAvatarKey:""})) });
+  }
+
   const userId = await currentUser(request, env);
   if (!userId) return fail("Sign in to your LYNE account to use social features.", 401);
 
@@ -142,14 +153,7 @@ async function handle(request: Request, env: SocialEnv, path: string, url: URL):
     await env.DB.batch(statements);
     return json({ saved: true, pins: normalizedPins.map((pin,position)=>({targetType:pin.type,targetId:pin.id,position})) });
   }
-  const publicPins = path.match(/^\/v1\/social\/profiles\/([a-zA-Z0-9_]{3,24})\/pins$/);
-  if (publicPins && request.method === "GET") {
-    const profile = await env.DB.prepare("SELECT id,username FROM users WHERE username_norm=?").bind(publicPins[1].normalize("NFKC").toLowerCase()).first<{id:string;username:string}>();
-    if (!profile) return fail("Profile not found.",404);
-    const pins = await env.DB.prepare("SELECT p.target_type AS targetType,p.target_id AS targetId,p.position,u.username AS pinnedUsername,u.avatar_key AS pinnedAvatarKey FROM profile_pins p LEFT JOIN users u ON p.target_type='user' AND u.id=p.target_id WHERE p.owner_id=? ORDER BY p.position")
-      .bind(profile.id).all<any>();
-    return json({ username:profile.username,pins:pins.results.map(p=>({...p,pinnedAvatar:p.pinnedAvatarKey?"/v1/media/"+p.pinnedAvatarKey:""})) });
-  }
+
 
   if (path === "/v1/social/conversations" && request.method === "GET") {
     const rows = await env.DB.prepare(`SELECT c.id,c.updated_at AS updatedAt,u.id AS userId,u.username,u.avatar_key AS avatarKey,
