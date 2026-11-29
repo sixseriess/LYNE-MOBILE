@@ -68,8 +68,8 @@ async function handle(request: Request, env: SocialEnv, path: string, url: URL):
     const [friends, incoming, outgoing] = await Promise.all([
       env.DB.prepare("SELECT u.id,u.username,u.avatar_key AS avatarKey FROM friendships f JOIN users u ON u.id=CASE WHEN f.user_low=? THEN f.user_high ELSE f.user_low END WHERE f.user_low=? OR f.user_high=? ORDER BY u.username COLLATE NOCASE")
         .bind(userId,userId,userId).all<{id:string;username:string;avatarKey:string|null}>(),
-      env.DB.prepare("SELECT r.id,u.id AS userId,u.username,u.avatar_key AS avatarKey,r.created_at AS createdAt FROM friend_requests r JOIN users u ON u.id=r.sender_id WHERE r.recipient_id=? AND r.status='pending' ORDER BY r.created_at DESC").bind(userId).all(),
-      env.DB.prepare("SELECT r.id,u.id AS userId,u.username,u.avatar_key AS avatarKey,r.created_at AS createdAt FROM friend_requests r JOIN users u ON u.id=r.recipient_id WHERE r.sender_id=? AND r.status='pending' ORDER BY r.created_at DESC").bind(userId).all()
+      env.DB.prepare("SELECT r.id AS requestId,u.id AS userId,u.username,u.avatar_key AS avatarKey,r.created_at AS createdAt FROM friend_requests r JOIN users u ON u.id=r.sender_id WHERE r.recipient_id=? AND r.status='pending' ORDER BY r.created_at DESC").bind(userId).all(),
+      env.DB.prepare("SELECT r.id AS requestId,u.id AS userId,u.username,u.avatar_key AS avatarKey,r.created_at AS createdAt FROM friend_requests r JOIN users u ON u.id=r.recipient_id WHERE r.sender_id=? AND r.status='pending' ORDER BY r.created_at DESC").bind(userId).all()
     ]);
     const avatar = (u: any) => ({ ...u, avatar: u.avatarKey ? "/v1/media/" + u.avatarKey : "" });
     return json({ friends: friends.results.map(avatar), incoming: incoming.results.map(avatar), outgoing: outgoing.results.map(avatar) });
@@ -116,7 +116,7 @@ async function handle(request: Request, env: SocialEnv, path: string, url: URL):
   }
 
   if (path === "/v1/social/pins" && request.method === "GET") {
-    const pins = await env.DB.prepare("SELECT id,target_type AS targetType,target_id AS targetId,position,created_at AS createdAt FROM profile_pins WHERE owner_id=? ORDER BY position ASC")
+    const pins = await env.DB.prepare("SELECT p.id,p.target_type AS targetType,p.target_id AS targetId,p.position,p.created_at AS createdAt,u.username AS pinnedUsername FROM profile_pins p LEFT JOIN users u ON p.target_type='user' AND u.id=p.target_id WHERE p.owner_id=? ORDER BY p.position ASC")
       .bind(userId).all();
     return json({ pins: pins.results });
   }
