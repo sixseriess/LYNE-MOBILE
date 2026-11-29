@@ -1,4 +1,4 @@
-const CACHE_NAME = "lyne-mobile-shell-v4";
+const CACHE_NAME = "lyne-mobile-shell-v5";
 const ART_CACHE_NAME = "lyne-mobile-art-v1";
 const ART_CACHE_LIMIT = 120;
 const SHELL_FILES = [
