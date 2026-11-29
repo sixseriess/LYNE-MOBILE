@@ -488,8 +488,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === "/v1/tracks" && request.method === "GET") {
     const limit = Math.min(100,Math.max(1,Number(url.searchParams.get("limit")||30)));
     const offset = Math.max(0,Number(url.searchParams.get("offset")||0));
-    const result = await env.DB.prepare(TRACK_SELECT + " WHERE t.published=1 ORDER BY t.created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all<TrackRow>();
-    return json({ tracks: result.results.map(publicTrack), total: result.results.length });
+    const [result,total] = await Promise.all([
+      env.DB.prepare(TRACK_SELECT + " WHERE t.published=1 ORDER BY t.created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all<TrackRow>(),
+      env.DB.prepare("SELECT COUNT(*) AS total FROM tracks WHERE published=1").first<{total:number}>(),
+    ]);
+    return json({ tracks: result.results.map(publicTrack), total: Number(total?.total || 0) });
   }
 
   if (path === "/v1/artists" && request.method === "GET") {
