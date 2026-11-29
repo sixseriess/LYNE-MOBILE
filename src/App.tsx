@@ -1639,13 +1639,33 @@ export default function App() {
   const [likedSearch,setLikedSearch]=useState("");
   const [localSearch,setLocalSearch]=useState("");
   const [catalogSearch,setCatalogSearch]=useState("");
+  const [catalogGenre,setCatalogGenre]=useState("all");
   const [catalogLoading,setCatalogLoading]=useState(false);
   const [catalogError,setCatalogError]=useState("");
   const [libraryQuery,setLibraryQuery]=useState("");
   const [libraryViewMode,setLibraryViewMode]=useState<"grid"|"list">("grid");
+  const catalogGenres=[...new Set(catalogTracks.map(track=>track.genre?.trim()).filter((genre):genre is string=>Boolean(genre)))].sort((a,b)=>a.localeCompare(b));
+  const visibleCatalogTracks=catalogTracks.filter(track=>{
+    const matchesGenre=catalogGenre==="all"||(track.genre||"").toLocaleLowerCase()===catalogGenre.toLocaleLowerCase();
+    const search=catalogSearch.trim().toLocaleLowerCase();
+    const matchesSearch=!search||(track.title+" "+track.artist+" "+(track.album||"")+" "+(track.genre||"")).toLocaleLowerCase().includes(search);
+    return matchesGenre&&matchesSearch;
+  });
   const loadCatalog=async()=>{
     setCatalogLoading(true);setCatalogError("");
-    try{const result=await lyneApi.tracks(100,0);setCatalogTracks(result.tracks||[]);}
+    try{
+      const pageSize=100;
+      const tracks:Track[]=[];
+      for(let offset=0,page=0;page<500;page++){
+        const result=await lyneApi.tracks(pageSize,offset);
+        const batch=result.tracks||[];
+        tracks.push(...batch);
+        if(batch.length<pageSize)break;
+        offset+=batch.length;
+      }
+      const unique=[...new Map(tracks.map(track=>[track.id,track])).values()];
+      setCatalogTracks(unique);
+    }
     catch(error){setCatalogError(error instanceof Error?error.message:"LYNE catalogue couldn't load.");}
     finally{setCatalogLoading(false);}
   };
@@ -1760,7 +1780,13 @@ export default function App() {
           <div className="liked-detail-hero"><div className="liked-detail-art catalog-detail-art"><Music2 size={48}/></div><div className="liked-detail-copy"><p className="eyebrow">LYNE ORIGINALS</p><h1>Music Catalogue</h1><p>{catalogTracks.length} available tracks</p></div></div>
           <div className="liked-detail-actions"><button type="button" className="liked-shuffle" onClick={()=>void loadCatalog()}><LoaderCircle size={15}/> Refresh catalogue</button></div>
           <label className="library-search liked-search"><Search size={16}/><input aria-label="Search LYNE catalogue" value={catalogSearch} onChange={e=>setCatalogSearch(e.target.value)} placeholder="Search the LYNE catalogue"/>{catalogSearch&&<button type="button" aria-label="Clear catalogue search" onClick={()=>setCatalogSearch("")}><X size={15}/></button>}</label>
-          {catalogLoading?<div className="loading"><LoaderCircle className="spin"/> Loading LYNE music...</div>:catalogError?<div className="api-note"><span>Catalogue unavailable</span><small>{catalogError}</small><button type="button" className="secondary-action" onClick={()=>void loadCatalog()}>Try again</button></div>:catalogTracks.length?renderRows(catalogTracks.filter(track=>!catalogSearch.trim()||(track.title+" "+track.artist+" "+(track.album||"")).toLocaleLowerCase().includes(catalogSearch.trim().toLocaleLowerCase()))):<Empty title="The LYNE catalogue is being built" text="Official LYNE releases and recordings cleared for distribution will appear here. Add licensed audio to the catalogue to make it playable for everyone."/>}
+          <div className="catalog-category-heading"><span>Browse categories</span><small>{catalogGenres.length} {catalogGenres.length===1?"genre":"genres"}</small></div>
+          <div className="catalog-category-pills" role="group" aria-label="Filter catalogue by genre">
+            <button type="button" className={catalogGenre==="all"?"selected":""} aria-pressed={catalogGenre==="all"} onClick={()=>setCatalogGenre("all")}>All tracks</button>
+            {catalogGenres.map(genre=><button type="button" key={genre} className={catalogGenre===genre?"selected":""} aria-pressed={catalogGenre===genre} onClick={()=>setCatalogGenre(genre)}>{genre}</button>)}
+          </div>
+          <div className="catalog-results-heading"><span>{catalogGenre==="all"?"All catalogue tracks":catalogGenre}</span><small>{visibleCatalogTracks.length} {visibleCatalogTracks.length===1?"track":"tracks"}</small></div>
+          {catalogLoading?<div className="loading"><LoaderCircle className="spin"/> Loading the complete LYNE catalogue...</div>:catalogError?<div className="api-note"><span>Catalogue unavailable</span><small>{catalogError}</small><button type="button" className="secondary-action" onClick={()=>void loadCatalog()}>Try again</button></div>:catalogTracks.length?renderRows(visibleCatalogTracks):<Empty title="The LYNE catalogue is being built" text="Official LYNE releases and recordings cleared for distribution will appear here. Add licensed audio to the catalogue to make it playable for everyone."/>}
         </div>:<>
         <div className="library-page-title"><h1>Your Library</h1></div>
         <div className="library-tab-row" role="tablist" aria-label="Library categories">
