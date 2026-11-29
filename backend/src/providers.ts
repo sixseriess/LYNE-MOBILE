@@ -432,11 +432,20 @@ export async function searchProviderTracks(query: string, env: ProviderEnv): Pro
   if (env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET) {
     searches.push((async () => {
       const token = await spotifyToken(env);
-      const params = new URLSearchParams({ q: term, type: "track", limit: "12", market: "CA" });
-      const data = await providerJson("https://api.spotify.com/v1/search?" + params.toString(), {
-        headers: { Authorization: "Bearer " + token }
-      });
-      return (data?.tracks?.items || []).flatMap((track: any) => {
+      // Spotify reduced the Search API limit to 10 in February 2026.
+      // Page three batches so LYNE can show a useful set of catalogue matches.
+      const searchPage = async (offset: number) => {
+        const params = new URLSearchParams({ q: term, type: "track", limit: "10", offset: String(offset), market: "CA" });
+        return providerJson("https://api.spotify.com/v1/search?" + params.toString(), {
+          headers: { Authorization: "Bearer " + token }
+        });
+      };
+      const firstPage = await searchPage(0);
+      const total = Number(firstPage?.tracks?.total || 0);
+      const laterOffsets = [10, 20].filter(offset => offset < total);
+      const laterPages = await Promise.all(laterOffsets.map(searchPage));
+      const spotifyItems = [firstPage, ...laterPages].flatMap(page => page?.tracks?.items || []);
+      return spotifyItems.flatMap((track: any) => {
         const providerId = clean(track?.id, 80);
         const title = clean(track?.name);
         if (!providerId || !title) return [];
@@ -452,7 +461,7 @@ export async function searchProviderTracks(query: string, env: ProviderEnv): Pro
           durationMs: Number(track?.duration_ms) || undefined,
           explicit: Boolean(track?.explicit)
         }];
-      }).slice(0, 12);
+      }).slice(0, 30);
     })().catch((error) => {
       console.warn("Spotify catalogue search failed", error);
       return [];
