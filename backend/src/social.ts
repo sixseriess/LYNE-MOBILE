@@ -13,7 +13,7 @@ async function hmac(secret: string, value: string) {
 }
 async function currentUser(request: Request, env: SocialEnv): Promise<string | null> {
   try {
-    const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+    const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
     if (!token || !env.AUTH_SECRET) return null;
     const parts = token.split(".");
     if (parts.length !== 3) return null;
