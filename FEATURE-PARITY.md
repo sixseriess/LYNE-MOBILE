@@ -19,7 +19,7 @@ This is the acceptance checklist for LYNE Mobile. The Windows application is the
 - [x] Search tracks, artists, albums, and playlists with working detail pages; artist pages include play-all, shuffle, save-to-library, and shareable deep links.
 - [x] Artist profiles, album/collection pages, artwork, and track actions.
 - [x] Recently played, all-time popular, and “What everyone’s on” recommendations aggregated from catalogue listens in the last 12 hours, alongside history-based mixes. This is recent listening activity, not live per-user presence.
-- [ ] Loading, empty, offline, and API-error states throughout; search and artist/album/public-playlist detail views now show retryable errors, but other remote/account surfaces still rely on status messages.
+- [ ] Loading, empty, offline, and API-error states throughout; Home, search, API health, and artist/album/public-playlist detail views now have retry actions, but some remote library/account surfaces still rely on status messages.
 
 ### Library and imports
 - [x] Liked songs and locally imported audio files.
@@ -54,6 +54,7 @@ This is the acceptance checklist for LYNE Mobile. The Windows application is the
 - [x] Previous-year LYNE Wrapped recap with total minutes and top-10 songs / artists, shown once prior-year listening history exists.
 
 ### Settings — map every Windows tab to mobile
+- [x] Windows-style settings groups (Player, Interface, Integrations, Application) with in-settings section search, adapted to touch-sized mobile controls.
 - [x] Mobile OS/browser handles call interruptions and Bluetooth/audio routing; PWAs cannot reliably observe all device route changes. The desktop-only pause-on-focus switch is intentionally not presented as a working mobile control.
 - [x] Master volume, playback speed, autoplay-similar, track tap behavior, default playback context, repeat, shuffle, and lossless-only source preference.
 - [x] **Shortcuts:** replace keyboard/global hotkeys with player swipes (left/right for previous/next, up for queue, down for lyrics), headset/media buttons and vibration feedback where supported; explain unavailable OS-wide bindings.
@@ -79,6 +80,6 @@ This is the acceptance checklist for LYNE Mobile. The Windows application is the
 
 ## Current implementation snapshot
 
-The current mobile client includes playlist search/detail pages, playlist editing and R2 artwork, account session recovery, profile-photo and preferences sync, individual offline catalogue downloads, downloadable offline mix groups with saved-mix cards, queue reorder/remove, adjustable timed lyrics, player swipe gestures, haptics, system theme and reduced-motion behavior, import duplicate/progress handling, imported-collection track additions, saved artists, shareable artist links, an offline banner, PWA update checks, a Windows-matched 10-band equalizer, dominant cover-colour extraction, recent-listening recommendations, and imported-song matching to full-length LYNE catalogue streams. Some features still rely on Cloudflare account configuration or provider OAuth, and platform-specific behavior needs device validation. The mobile accent and install icons use LYNE's lime-and-dark visual identity.
+The current mobile client includes playlist search/detail pages, playlist editing and R2 artwork, account session recovery, profile-photo and preferences sync, individual offline catalogue downloads, downloadable offline mix groups with saved-mix cards, queue reorder/remove, adjustable timed lyrics, player swipe gestures, haptics, system theme and reduced-motion behavior, import duplicate/progress handling, imported-collection track additions, saved artists, shareable artist links, an offline banner, PWA update checks, a Windows-matched 10-band equalizer, dominant cover-colour extraction, recent-listening recommendations, and imported-song matching to full-length LYNE catalogue streams. Recent Home, search, API-health and artist/album/playlist failures have retry actions, and Settings now uses searchable Windows-style groups. Some features still rely on Cloudflare account configuration or provider OAuth, and platform-specific behavior needs device validation. The mobile accent and install icons use LYNE's lime-and-dark visual identity.
 
 This snapshot is not a completion claim. Any unchecked item remains work to do, and each feature must be tested on both iOS Safari (installed PWA) and Android Chrome (installed PWA) before release.
