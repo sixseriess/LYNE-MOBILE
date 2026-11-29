@@ -3765,3 +3765,18 @@ input:focus-visible,select:focus-visible{outline:1px solid rgba(255,255,255,.32)
   .app-shell:before{animation:none;transition:none}
   .track-row,.library-item-card,.catalog-card,.catalog-category-pills button{transition:none}
 }
+
+
+/* Automatic music discovery categories */
+.browse-music-categories{margin:12px 0 16px;padding:12px;border:1px solid var(--border);border-radius:14px;background:rgba(17,17,20,.48);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.browse-categories-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 10px}
+.browse-categories-title span{font-size:11px;font-weight:700;letter-spacing:.1px;color:var(--muted)}
+.browse-categories-title small{font-size:9px;color:var(--dim);white-space:nowrap}
+.browse-category-chips{display:flex;gap:7px;overflow-x:auto;padding:1px 0 2px;scrollbar-width:none}
+.browse-category-chips::-webkit-scrollbar{display:none}
+.browse-category-chips button{flex:none;min-height:31px;padding:0 12px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.045);color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+.browse-category-chips button:active,.browse-category-chips button:focus-visible{background:var(--lime-soft);border-color:rgba(var(--lime-rgb),.35);color:var(--lime)}
+:root[data-theme=light] .browse-music-categories{background:rgba(255,255,255,.72)}
+:root[data-theme=light] .browse-category-chips button{background:rgba(0,0,0,.025);color:#4b4b52}
+:root[data-theme=light] .browse-category-chips button:active,:root[data-theme=light] .browse-category-chips button:focus-visible{background:var(--lime-soft);color:#333}
+@media(prefers-reduced-motion:reduce){.browse-category-chips button{transition:none}}
