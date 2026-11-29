@@ -4037,3 +4037,366 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-offset:3px
 @media(prefers-reduced-motion:reduce){
   .track-row,.plain-icon,.library-actions button,.share-button,.secondary-action,.catalog-card,.library-item-card{transition:none!important}
 }
+
+
+/* LYNE Windows UI match — presentation only, adapted to phone proportions. */
+@media(max-width:600px){
+  .app-shell{
+    background:
+      radial-gradient(ellipse at 50% -18%,rgba(var(--lime-rgb),.055),transparent 48%),
+      #08090b;
+  }
+  .app-shell>.topbar{
+    display:flex;
+    align-items:center;
+    height:50px;
+    min-height:50px;
+    padding:0 13px;
+    border:1px solid rgba(255,255,255,.075);
+    border-radius:11px;
+    background:rgba(18,18,20,.56);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+    backdrop-filter:blur(26px) saturate(155%);
+    -webkit-backdrop-filter:blur(26px) saturate(155%);
+  }
+  .app-shell>.topbar .brand img{
+    width:54px;
+    height:27px;
+    object-fit:contain;
+  }
+  .app-shell>.topbar .avatar{
+    width:34px;
+    height:34px;
+    border-radius:10px;
+    border-color:rgba(255,255,255,.11);
+    background:rgba(255,255,255,.065);
+  }
+  .app-shell>.app-dock.windows-sidebar{
+    top:calc(56px + env(safe-area-inset-top));
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    left:7px;
+    width:54px;
+    gap:18px;
+    padding:14px 0;
+    border:1px solid rgba(255,255,255,.075);
+    border-radius:11px;
+    background:rgba(18,18,21,.55);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+    backdrop-filter:blur(28px) saturate(160%);
+    -webkit-backdrop-filter:blur(28px) saturate(160%);
+  }
+  .app-shell>.app-dock.windows-sidebar button{
+    width:54px;
+    height:34px;
+    min-height:34px;
+    color:rgba(245,245,247,.56);
+    border-radius:9px;
+    transition:color .16s ease,background .16s ease;
+  }
+  .app-shell>.app-dock.windows-sidebar button svg{
+    width:24px;
+    height:24px;
+    stroke-width:1.8;
+  }
+  .app-shell>.app-dock.windows-sidebar button.active{
+    color:var(--lime);
+    background:rgba(var(--lime-rgb),.10);
+  }
+  .app-shell>.app-dock.windows-sidebar button.active:after{display:none}
+  .app-shell>.app-dock.windows-sidebar .settings-nav-button{
+    color:rgba(245,245,247,.62);
+  }
+  .app-shell>.page{
+    top:calc(56px + env(safe-area-inset-top));
+    left:69px;
+    right:7px;
+    bottom:calc(80px + env(safe-area-inset-bottom));
+    padding:0 12px 22px;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(255,255,255,.12) transparent;
+  }
+  .app-shell>.page::-webkit-scrollbar{display:block;width:4px}
+  .app-shell>.page::-webkit-scrollbar-thumb{
+    border-radius:6px;
+    background:rgba(255,255,255,.12);
+  }
+
+  /* Windows home: prominent mix title, square album tiles, quiet captions. */
+  .page-home .windows-daily-mixes-heading{
+    min-height:42px;
+    gap:10px;
+    margin:3px 0 14px;
+  }
+  .page-home .windows-daily-mixes-heading h1{
+    font-size:clamp(27px,7.5vw,32px);
+    line-height:1.02;
+    letter-spacing:-1.05px;
+    font-weight:600;
+  }
+  .page-home .windows-daily-mixes-heading .mix-fluid-square{
+    width:31px;
+    height:31px;
+    flex:none;
+  }
+  .page-home .section-heading{
+    margin:25px 0 12px;
+    gap:9px;
+  }
+  .page-home .section-heading h2{
+    font-size:20px;
+    letter-spacing:-.55px;
+    font-weight:600;
+  }
+  .page-home .windows-section-heading .windows-section-icon{
+    width:25px;
+    height:25px;
+  }
+  .page-home .mix-grid,
+  .page-home .home-card-rail{
+    gap:16px;
+    padding:0 0 9px;
+    margin:0;
+  }
+  .page-home .mix-card,
+  .page-home .home-track-card{
+    flex:0 0 clamp(132px,42vw,154px);
+    width:clamp(132px,42vw,154px);
+    min-width:clamp(132px,42vw,154px);
+  }
+  .page-home .mix-artwork,
+  .page-home .home-track-art,
+  .page-home .home-track-art>.cover{
+    aspect-ratio:1;
+    border-radius:7px;
+  }
+  .page-home .mix-tile>b,
+  .page-home .home-track-card>b{
+    margin-top:8px;
+    font-size:12px;
+    line-height:1.3;
+    font-weight:550;
+  }
+  .page-home .mix-tile>small,
+  .page-home .home-track-card>small{
+    margin-top:3px;
+    font-size:10px;
+    line-height:1.35;
+    color:rgba(240,241,245,.46);
+  }
+
+  /* Window-style content rhythm and restrained track rows. */
+  .page .hero{padding:8px 1px 19px}
+  .page .hero h1,.page .profile-hero h1{
+    font-size:clamp(25px,7vw,31px);
+    letter-spacing:-1.15px;
+    font-weight:620;
+  }
+  .page .section-heading h2{
+    font-size:17px;
+    letter-spacing:-.35px;
+    font-weight:600;
+  }
+  .track-row{
+    min-height:59px;
+    padding:7px 4px;
+    border-radius:8px;
+    border:1px solid transparent;
+    border-bottom-color:rgba(255,255,255,.055);
+    background:transparent;
+  }
+  .track-row:active{
+    background:rgba(255,255,255,.045);
+    border-color:rgba(255,255,255,.055);
+    transform:none;
+  }
+  .track-main{gap:11px}
+  .track-row .cover,.track-main .cover{
+    width:44px;
+    height:44px;
+    border-radius:6px;
+  }
+  .track-copy b{font-size:12px;font-weight:550}
+  .track-copy small{font-size:10px;color:rgba(240,241,245,.5)}
+  .plain-icon{color:rgba(240,241,245,.62)}
+  .catalog-card,.library-item-card{
+    border-radius:9px;
+    background:rgba(255,255,255,.035);
+    border-color:rgba(255,255,255,.065);
+    box-shadow:none;
+  }
+  .library-art,.library-item-art{
+    width:46px;
+    height:46px;
+    border-radius:7px;
+  }
+  .library-row,.playlist-row,.imported-row{
+    min-height:58px;
+    border-radius:7px;
+    padding:7px 4px;
+  }
+  .page-library .library-toolbar{padding-left:0;padding-right:0}
+  .page-library .library-tab-row button{
+    min-height:32px;
+    border-radius:8px;
+    font-size:10px;
+  }
+  .searchbox,.library-search{
+    height:44px;
+    min-height:44px;
+    border-radius:9px;
+    background:rgba(18,19,22,.7);
+    border-color:rgba(255,255,255,.09);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .filter-pills,.period-pills{gap:6px;padding-top:11px}
+  .filter-pills button,.period-pills button{
+    min-height:31px;
+    border-radius:8px;
+    padding:0 11px;
+    font-size:10px;
+    background:rgba(255,255,255,.035);
+  }
+  .browse-music-categories{
+    padding:12px;
+    margin:13px 0 16px;
+    border-radius:10px;
+    background:rgba(255,255,255,.025);
+    border-color:rgba(255,255,255,.065);
+  }
+  .browse-category-chips button{
+    min-height:31px;
+    border-radius:8px;
+    padding-inline:10px;
+    font-size:10px;
+  }
+
+  /* The compact player becomes the Windows player bar, not a separate card UI. */
+  .app-shell>.mini-player{
+    left:69px;
+    right:7px;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    height:62px;
+    min-height:62px;
+    max-height:62px;
+    gap:5px;
+    padding:6px 8px;
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:9px;
+    background:rgba(20,21,24,.82);
+    box-shadow:0 8px 26px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.045);
+    backdrop-filter:blur(30px) saturate(155%);
+    -webkit-backdrop-filter:blur(30px) saturate(155%);
+  }
+  .app-shell>.mini-player .mini-player-open{
+    flex:1 1 0;
+    min-width:0;
+    max-width:none;
+    height:100%;
+    gap:8px;
+  }
+  .app-shell>.mini-player .cover{
+    width:43px;
+    height:43px;
+    flex:0 0 43px;
+    border-radius:6px;
+  }
+  .app-shell>.mini-player .mini-copy{flex:1 1 0;min-width:0}
+  .app-shell>.mini-player .mini-copy b{
+    font-size:11px;
+    font-weight:600;
+  }
+  .app-shell>.mini-player .mini-copy small{
+    font-size:9px;
+    color:rgba(240,241,245,.5);
+  }
+  .app-shell>.mini-player .mini-player-controls{
+    flex:0 0 auto;
+    gap:0;
+  }
+  .app-shell>.mini-player .mini-player-controls .mini-transport{
+    display:grid!important;
+    width:27px;
+    height:34px;
+    padding:0;
+  }
+  .app-shell>.mini-player .mini-player-controls .mini-play{
+    display:grid;
+    width:34px;
+    height:34px;
+    min-width:34px;
+    padding:0;
+    place-items:center;
+  }
+  .app-shell>.mini-player .mini-player-extras{
+    display:flex!important;
+    flex:0 0 auto;
+    gap:0;
+  }
+  .app-shell>.mini-player .mini-extra{
+    width:26px;
+    height:34px;
+    padding:0;
+  }
+  .app-shell>.mini-player .mini-progress{
+    left:8px;
+    right:8px;
+    bottom:0;
+    height:2px;
+  }
+  .app-shell>.mini-player .mini-progress span{
+    background:var(--lime);
+  }
+  .player-overlay .player-cover{
+    border-radius:7px;
+    box-shadow:0 20px 55px rgba(0,0,0,.42);
+  }
+  .player-overlay .transport{gap:9px}
+  .player-overlay .main-play{
+    width:58px;
+    height:58px;
+    background:#f1f1f2;
+    color:#111!important;
+  }
+  .modal{
+    border-radius:16px;
+    background:rgba(23,24,27,.97);
+    border-color:rgba(255,255,255,.085);
+  }
+}
+@media(max-width:390px){
+  .app-shell>.app-dock.windows-sidebar{left:6px;width:50px}
+  .app-shell>.app-dock.windows-sidebar button{width:50px}
+  .app-shell>.page{left:63px;right:6px;padding-left:9px;padding-right:9px}
+  .app-shell>.mini-player{left:63px;right:6px}
+  .app-shell>.mini-player .mini-player-controls .mini-transport{width:23px}
+  .app-shell>.mini-player .mini-extra{width:23px}
+}
+@media(max-width:350px){
+  .app-shell>.mini-player .mini-player-controls .mini-transport,
+  .app-shell>.mini-player .mini-player-extras{display:none!important}
+  .app-shell>.mini-player .mini-player-open{gap:6px}
+}
+:root[data-theme="light"] .app-shell>.topbar{
+  background:rgba(248,248,250,.7);
+  border-color:rgba(0,0,0,.075);
+}
+:root[data-theme="light"] .app-shell>.app-dock.windows-sidebar{
+  background:rgba(250,250,252,.68);
+  border-color:rgba(0,0,0,.09);
+}
+:root[data-theme="light"] .app-shell>.app-dock.windows-sidebar button{
+  color:rgba(24,24,27,.57);
+}
+:root[data-theme="light"] .app-shell>.app-dock.windows-sidebar button.active{
+  color:#6c9225;
+  background:rgba(108,146,37,.10);
+}
+:root[data-theme="light"] .app-shell>.mini-player{
+  background:rgba(250,250,252,.86);
+  border-color:rgba(0,0,0,.10);
+}
+:root[data-theme="light"] .app-shell>.mini-player .mini-copy b{color:#18181b}
+:root[data-theme="light"] .app-shell>.mini-player .mini-copy small{color:rgba(0,0,0,.52)}
+:root[data-theme="light"] .app-shell>.mini-player .plain-icon{color:rgba(0,0,0,.68)}
+:root[data-theme="light"] .page-home .mix-tile>small,
+:root[data-theme="light"] .page-home .home-track-card>small{color:rgba(24,24,27,.52)}
