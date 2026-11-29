@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-CORS_ORIGIN = "https://sixseriess.github.io"
+CORS_ORIGIN = "https://sixseriess.github.io,null,http://localhost:5173,http://127.0.0.1:5173"
 SUPABASE_BUCKET = "lyne-media"
 
 [[d1_databases]]
